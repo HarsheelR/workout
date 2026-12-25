@@ -46,7 +46,7 @@ option{color:#111;background:#fff}
 .form label{font-size:15px;color:var(--dim)}.wide{grid-column:1/-1}
 @media(max-width:800px){#home{grid-template-columns:minmax(0,1fr)}}
 /* workout screen */
-#play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2vh;padding:2.2vh 2vw}
+#play{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:1.5vh;padding:2vh 2vw}
 #bar{display:flex;gap:4px;height:14px}
 #bar i{background:var(--soft);border-radius:3px;overflow:hidden;min-width:8px}
 #bar i u{display:block;height:100%;background:#fff;width:0}
@@ -76,6 +76,10 @@ body.cardio #stage{background:#0f3a66}
 .paused .leg,.paused .arm{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+#times{display:flex;gap:6px 3vw;flex-wrap:wrap;font-size:clamp(17px,2.9vh,32px)}
+#times span{color:var(--dim)}#times b{color:#fff;font-variant-numeric:tabular-nums;font-weight:600}
+#detail{display:flex;flex-wrap:wrap;gap:.35em .5em;align-items:center}
+.hi{background:#ffd24a;color:#1d1600;border-radius:8px;padding:.1em .45em;font:700 clamp(24px,5.4vh,64px)/1.15 "Barlow Condensed",sans-serif}
 #sec{font-size:clamp(15px,2.3vh,26px);color:var(--dim)}
 #res{font-size:clamp(20px,3.4vh,38px);line-height:1.5;padding:4vh 3vw;background:var(--bg)}
 </style>
@@ -84,7 +88,7 @@ body.cardio #stage{background:#0f3a66}
 <main id="home">
   <section>
     <h1>Basement workout</h1>
-    <p>Pick a number and press Start. Version 4.</p>
+    <p>Pick a number and press Start. Version 5.</p>
     <div id="warn" hidden>You opened this as a file, so the videos won't play. Open it from your web address instead.</div>
     <div id="grid"></div>
   </section>
@@ -93,6 +97,7 @@ body.cardio #stage{background:#0f3a66}
 
 <main id="play" hidden>
   <div id="bar"></div>
+  <div id="times"></div>
   <div id="main">
     <section id="left">
       <div><div id="sec"></div><h2 id="name"></h2><div id="detail"></div></div>
@@ -257,7 +262,10 @@ function workout(n){
 }
 const restOf=e=>e.rest??(X[e.key].core?45:75);
 const kgText=e=>!e.kg?'':e.kg+' kg '+({o:'in one hand',b:'dumbbell',h:'on your hips'}[e.how]||'in each hand');
-const amount=e=>e.stretch?`${e.stretch} sec${X[e.key].side?' a side':''}`:e.min?`${e.min} min at incline ${e.inc}`:e.test?(e.test==='up'?'Longest hold':'Test')+(e.lab?', '+e.lab.toLowerCase():'')
+/* Easy walking speed for each incline, in km/h */
+const PACE={1:4.8,2:4.5,3:4.2,4:4,5:3.8};
+const mph=k=>(k/1.609).toFixed(1);
+const amount=e=>e.stretch?`${e.stretch} sec${X[e.key].side?' a side':''}`:e.min?`${e.min} min at incline ${e.inc}, ${PACE[e.inc]} km/h (${mph(PACE[e.inc])} mph)`:e.test?(e.test==='up'?'Longest hold':'Test')+(e.lab?', '+e.lab.toLowerCase():'')
  :(e.sets>1?e.sets+' x ':'')+e.amt+(e.hold?' sec':e.both?' each way':'')+(e.side?' a side':'');
 const line=e=>[amount(e),kgText(e),e.note].filter(Boolean).join(', ');
 
@@ -277,7 +285,7 @@ function build(w,fast){
  const rest=(sec,label)=>{if(out.length&&sec>0)add(sec,{kind:'rest',name:label||'Rest',ex:-1})};
  function exercise(e,section,gap){
   const x=X[e.key],ex=++exNo,base={ex,key:e.key,section,name:x.n,e};
-  if(e.min){rest(gap,'Get ready');add(e.min*60,{...base,kind:'cardio',inc:e.inc,detail:`${e.min} min, easy pace. You should still be able to talk.`,tag:'Incline '+e.inc});return}
+  if(e.min){rest(gap,'Get ready');add(e.min*60,{...base,kind:'cardio',inc:e.inc,hi:[PACE[e.inc]+' km/h','Incline '+e.inc],note:`${e.min} min. That is ${mph(PACE[e.inc])} mph.`,detail:`${e.min} min, easy pace. You should still be able to talk.`,tag:'Incline '+e.inc});return}
   if(e.test){rest(gap,'Rest');add(e.test==='up'?180:e.test,{...base,kind:'lift',up:e.test==='up',test:1,detail:e.lab||'Hold as long as you can',tag:e.test==='up'?'Press Done when you stop':'Count your reps',lab:e.lab});return}
   const n=e.stretch?1:e.sets,kind=e.stretch||section==='Cool down'?'stretch':'lift',kg=kgText(e);
   for(let k=1;k<=n;k++){
@@ -286,9 +294,9 @@ function build(w,fast){
    const secs=e.stretch||(e.hold?e.amt:0);
    if(secs){
     if(e.stretch?x.side:e.side){
-     add(secs,{...p,detail:['Left side',kg].filter(Boolean).join(', ')});add(6,{...p,kind:'rest',name:'Switch sides',ex:-1,mid:1});add(secs,{...p,detail:['Right side',kg].filter(Boolean).join(', ')});
-    }else add(secs,{...p,detail:['Hold for '+secs+' seconds',kg,e.note].filter(Boolean).join(', ')});
-   }else add(setSec(e),{...p,detail:[e.amt+(e.both?' each way':e.side?' reps a side':' reps'),kg,e.note].filter(Boolean).join(', '),half:e.side||e.both});
+     add(secs,{...p,hi:[secs+' sec, left',kg],note:e.note,detail:['Left side',kg].filter(Boolean).join(', ')});add(6,{...p,kind:'rest',name:'Switch sides',ex:-1,mid:1});add(secs,{...p,hi:[secs+' sec, right',kg],note:e.note,detail:['Right side',kg].filter(Boolean).join(', ')});
+    }else add(secs,{...p,hi:['Hold '+secs+' sec',kg],note:e.note,detail:['Hold for '+secs+' seconds',kg,e.note].filter(Boolean).join(', ')});
+   }else add(setSec(e),{...p,hi:[e.amt+(e.both?' each way':e.side?' reps a side':' reps'),kg],note:e.note,detail:[e.amt+(e.both?' each way':e.side?' reps a side':' reps'),kg,e.note].filter(Boolean).join(', '),half:e.side||e.both});
   }
  }
  w.warm.forEach((e,i)=>exercise(e,'Warm up',i?12:0));
@@ -366,14 +374,17 @@ function clip(key){
 
 /* ---------- Running the workout ---------- */
 const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-let cur=1,parts=[],i=0,left=0,end=0,paused=true,running=false,fastRun=false,lastSec=-1,lock=null,halfSaid=false,results=[];
+let cur=1,parts=[],i=0,left=0,end=0,paused=true,running=false,fastRun=false,lastSec=-1,lock=null,halfSaid=false,results=[],spent=0,mark=0;
+/* Longest-hold tests count down from 3 minutes but usually take about 30 seconds */
+const guess=p=>p.up?30:p.sec;
+const long=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,z=n=>String(n).padStart(2,'0');return (h?h+':'+z(m):m)+':'+z(t%60)};
 const now=()=>Date.now();
 async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
 document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)awake()});
 const nextMove=k=>{for(let j=k+1;j<parts.length;j++)if(parts[j].kind!=='rest')return parts[j]};
 
 function begin(fast,at){
- parts=build(workout(cur),fast);fastRun=fast;running=true;results=at?.results||[];beep(660);awake();
+ parts=build(workout(cur),fast);fastRun=fast;running=true;results=at?.results||[];spent=at?.spent||0;mark=now();beep(660);awake();
  $('home').hidden=true;$('play').hidden=false;$('res').hidden=true;
  document.documentElement.requestFullscreen?.().catch(()=>{});
  const total=Math.max(...parts.map(p=>p.ex));
@@ -387,8 +398,8 @@ function go(n,remain){
  document.body.className=p.kind;
  $('sec').textContent=`Workout ${cur}, ${(show?.section||'').toLowerCase()}`;
  $('name').textContent=p.name;
- $('detail').textContent=p.kind==='rest'?(p.mid?'Same stretch or hold on the other side':nx?'Next: '+nx.name+(nx.detail?', '+nx.detail:''):''):p.detail||'';
- if(p.mid)$('detail').textContent='Now the other side';
+ const from=p.mid?nx:show,chips=(from?.hi||[]).filter(Boolean).map(t=>`<span class="hi">${esc(t)}</span>`).join('');
+ $('detail').innerHTML=(p.kind==='rest'&&nx?`<span>Next: ${esc(nx.name)}</span>`:'')+chips+`<span>${esc(from?.hi?from.note:from?.detail||'')}</span>`;
  $('sets').textContent=p.kind==='rest'?(nx?.of>1?`Next: set ${nx.set} of ${nx.of}`:''):p.tag||'';
  $('next').textContent=p.kind==='rest'?'':nx?'Then: '+(parts[i+1]?.kind==='rest'&&!parts[i+1].mid?'rest '+fmt(parts[i+1].sec)+', ':'')+(nx.ex===p.ex?(nx.set!==p.set?`set ${nx.set} of ${nx.of}`:'other side'):nx.name):'Last one';
  const walk=show?.kind==='cardio';
@@ -396,24 +407,28 @@ function go(n,remain){
  $('tread').innerHTML=walk?treadmill(show.inc):'';
  clip(show&&!walk?show.key:null);
  $('body').innerHTML=show&&!walk?bodyMap(x.m||[],x.a||[]):'';
- $('mus').innerHTML=show&&!walk?`<b>${show.kind==='stretch'?'Stretch: ':''}${esc((x.m||[]).map(k=>LABEL[k]).join(', '))}</b>${esc(x.c||'')}`:'';
+ $('mus').innerHTML=show&&!walk?`<b>${show.kind==='stretch'?'Stretch: ':''}${esc((x.m||[]).map(k=>LABEL[k]).join(', '))}</b>${esc(x.c||'')}`:walk?'<b>Easy pace</b>'+(show.section==='Warm up'?'Start at 3 km/h for the first minute. ':'')+'You should be able to talk. If not, go 0.5 km/h slower. Try not to lean on the rails.':'';
  $('nextex').textContent=exAt()<0?'Finish workout':'Next exercise';
  say(p.kind==='rest'?(p.mid?'Switch sides.':`${p.name}.${nx&&(nx.set||1)===1?' Next, '+nx.name+'.':''}`)
-  :p.kind==='cardio'?`${p.name}. Incline ${p.inc}. ${p.e.min} minutes.`
+  :p.kind==='cardio'?`${p.name}. Incline ${p.inc}. Speed ${PACE[p.inc]} kilometres an hour. ${p.e.min} minutes.`
   :`${(p.set||1)===1?p.name+'. ':''}${p.tag&&!p.test?p.tag+'. ':''}${p.detail}.${(p.set||1)===1&&!/Right side/.test(p.detail)?' '+(x.c||''):''}`);
 }
 function draw(){
- const p=parts[i];$('clock').textContent=fmt(p.up?p.sec-left:left);
+ const p=parts[i],rest=parts.slice(i+1).reduce((t,q)=>t+guess(q),0)+(p.up?Math.max(0,30-(p.sec-left)):Math.max(0,left));
+ $('times').innerHTML=`<span>Time left <b>${long(rest)}</b></span><span>Time done <b>${long(spent)}</b></span><span>Total workout <b>${long(spent+rest)}</b></span>`;
+ $('clock').textContent=fmt(p.up?p.sec-left:left);
  $('play').classList.toggle('paused',paused);$('pause').textContent=paused?'Resume':'Pause';
  const ex=p.ex>0?p.ex:(nextMove(i)?.ex||1),mine=parts.map((q,k)=>[q,k]).filter(([q])=>q.ex===ex),at=mine.findIndex(([,k])=>k===i);
  $('bar').querySelectorAll('u').forEach((u,k)=>u.style.width=k+1<ex?'100%':k+1>ex?'0':(at<0?mine.filter(([,k])=>k<i).length:at+1-left/p.sec)/mine.length*100+'%');
 }
 function tick(){
+ const t=now(),gone=(t-mark)/1000;mark=t;
  if(!running||paused)return;
+ spent+=gone;
  const p=parts[i];left=(end-now())/1000;
  const s=Math.ceil(left);
  if(p.half&&!halfSaid&&left<=p.sec/2){halfSaid=true;beep(900,.3);say(p.e.both?'Change direction.':'Switch sides.')}
- if(s!==lastSec){lastSec=s;if(s>0&&s<=3&&!p.up)beep(700);if(!fastRun&&s%5===0)store.set('bw4-pos',{n:cur,i,left,results})}
+ if(s!==lastSec){lastSec=s;if(s>0&&s<=3&&!p.up)beep(700);if(!fastRun&&s%5===0)store.set('bw4-pos',{n:cur,i,left,results,spent})}
  if(left<=0){beep(1100,.4);leave();go(i+1)}else draw();
 }
 setInterval(tick,200);
@@ -431,6 +446,7 @@ function finish(){
  if(!fastRun){store.del('bw4-pos');if(!done.includes(cur)){done.push(cur);store.set('bw4-done',done)}if(results.length)store.set('bw4-results',results)}
  $('bar').querySelectorAll('u').forEach(u=>u.style.width='100%');
  $('name').textContent='Workout '+cur+' complete';$('detail').textContent='Well done. Press Exit to go back.';
+ $('times').innerHTML=`<span>Total workout time <b>${long(spent)}</b></span>`;
  for(const k of['sec','sets','next','mus'])$(k).textContent='';$('clock').textContent='';$('body').innerHTML='';$('tread').innerHTML='';$('yt').style.visibility='hidden';
  $('nextex').hidden=true;$('res').hidden=!results.length;
  $('res').innerHTML=results.length?'<b>Your holds</b><br>'+results.map(r=>esc(r[0])+': '+esc(r[1])).join('<br>')+'<br><small>With your trainer: wall sit 24 sec, plank 15 sec.</small>':'';
