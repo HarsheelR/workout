@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Basement workout</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b2a41;--hot:#ffd9c7;--soft:rgba(255,255,255,.16);--dim:rgba(255,255,255,.78)}
+*{box-sizing:border-box;min-width:0;min-height:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:#fff;font:18px/1.45 Barlow,system-ui,sans-serif;transition:background .5s}
+body.cardio{--bg:#154a80}body.rest{--bg:#0d5752}body.lift{--bg:#8a2b1d}
+h1,h2,.big,.clock{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1;margin:0}
+button,input,select{font:inherit;color:#fff}
+button{min-height:48px;padding:8px 20px;border:0;border-radius:8px;background:var(--soft);cursor:pointer;font-weight:600}
+button:hover{background:rgba(255,255,255,.28)}
+button.go{background:#fff;color:#1b2a41}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select{width:100%;min-height:44px;font-size:16px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:6px 10px}
+option{color:#111;background:#fff}
+[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* start screen */
+#home{max-width:1100px;margin:auto;padding:clamp(20px,4vw,48px) 20px}
+#home h1{font-size:clamp(40px,6vw,68px)}
+#home p{color:var(--dim);max-width:62ch;margin:10px 0 22px}
+#start{font-size:30px;min-height:76px;padding:10px 44px}
+#warn{background:#ffe2a8;color:#2b1d00;border-radius:8px;padding:12px 16px;margin:18px 0}
+#list{margin:30px 0 14px;display:grid;gap:10px}
+.step{border-radius:10px;background:#154a80}
+.step.rest{background:#0d5752}.step.lift{background:#8a2b1d}
+.head{display:flex;gap:8px;align-items:center;padding:12px 16px}
+.head b{font-family:"Barlow Condensed",sans-serif;font-size:27px;line-height:1.1}
+.head div{flex:1}.head span{display:block;color:var(--dim)}
+.head button{padding:6px 12px;min-width:46px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:4px 16px 18px}
+.form label{font-size:15px;color:var(--dim)}.wide{grid-column:1/-1}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pick button{font-size:15px;min-height:44px;padding:4px 12px}
+.pick button.m1{background:#fff;color:#8a2b1d}.pick button.m2{background:var(--hot);color:#5c1a0f;opacity:.75}
+
+/* workout screen */
+#play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:2vh;padding:2.2vh 2vw}
+#bar{display:flex;gap:4px;height:14px}
+#bar i{background:var(--soft);border-radius:3px;overflow:hidden;min-width:8px}
+#bar i u{display:block;height:100%;background:#fff;width:0}
+#main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2vw}
+#left{display:grid;grid-template-rows:auto minmax(0,1fr);gap:1.6vh}
+#name{font-size:clamp(34px,7.4vh,96px)}
+#detail{font-size:clamp(18px,3.4vh,40px);color:var(--dim);margin-top:.6vh}
+#stage{position:relative;background:#000;border-radius:12px;overflow:hidden}
+body.cardio #stage{background:#0f3a66}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+#vmsg{display:grid;place-items:center;text-align:center;padding:30px;font-size:24px;background:rgba(0,0,0,.7)}
+#right{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.4vh;text-align:center}
+.clock{font-size:clamp(70px,21vh,250px);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#sets{font-size:clamp(24px,5vh,60px);min-height:1em}
+#body{position:relative}#body svg{position:absolute;inset:0;width:100%;height:100%}
+#mus{font-size:clamp(16px,2.5vh,28px);line-height:1.25}
+#mus b{display:block}
+#next{font-size:clamp(17px,2.8vh,32px);flex:1}
+#keys{color:var(--dim);font-size:15px;width:100%}
+.paused .clock{opacity:.45}
+#tools{position:sticky;bottom:0;background:var(--bg);transition:background .5s;padding-block:6px;z-index:2}
+@media(max-width:800px){#next{flex:1 0 100%}#keys,#full{display:none}#tools button{flex:1 1 auto;padding:8px 12px}#home{padding-bottom:40px}#play{height:auto;min-height:100%}#main{grid-template-columns:minmax(0,1fr);grid-template-rows:none}#stage{aspect-ratio:16/9}#body{height:260px}.clock{font-size:96px}}
+#tread svg{display:block;width:100%;height:100%;overflow:visible}
+.leg{transform-origin:200px 178px;animation:w 1s ease-in-out infinite alternate}.leg.b{animation-direction:alternate-reverse}
+.arm{transform-origin:204px 112px;animation:w 1s ease-in-out infinite alternate-reverse}.arm.b{animation-direction:alternate}
+@keyframes w{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+.paused .leg,.paused .arm{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <h1>Basement workout</h1>
+  <p>Sample routine for now. Tap Edit on any step to change it. Changes are saved in this browser. Version 3.</p>
+  <div id="warn" hidden>You opened this as a file, so YouTube clips probably won't play. Everything else works. Put the page on a web address to get the clips.</div>
+  <div class="row">
+    <button id="start" class="go">Start workout</button>
+    <button id="resume" hidden>Resume last one</button>
+    <button id="fast">Quick test, 15 seconds a step</button>
+  </div>
+  <div id="list"></div>
+  <div class="row">
+    <button data-add="cardio">Add treadmill</button>
+    <button data-add="lift">Add exercise</button>
+    <button data-add="rest">Add rest</button>
+    <button id="reset">Back to sample</button>
+  </div>
+</main>
+
+<main id="play" hidden>
+  <div id="bar"></div>
+  <div id="main">
+    <section id="left">
+      <div><h2 id="name"></h2><div id="detail"></div></div>
+      <div id="stage">
+        <div id="yt"><div id="ytp"></div></div>
+        <div id="tread"></div>
+        <div id="vmsg" hidden></div>
+      </div>
+    </section>
+    <section id="right">
+      <div><div class="clock" id="clock">0:00</div><div class="big" id="sets"></div></div>
+      <div id="body"></div>
+      <div id="mus"></div>
+    </section>
+  </div>
+  <div class="row" id="tools">
+    <div id="next"></div>
+    <button id="prev">Back</button>
+    <button id="pause">Pause</button>
+    <button id="skip" class="go">Done, next</button>
+    <button id="nextex">Next exercise</button>
+    <button id="full">Full screen</button>
+    <button id="quit">Exit</button>
+    <div id="keys">Keyboard: Space pauses, right arrow or Enter moves on, left arrow goes back, N jumps to the next exercise. A presentation clicker works too.</div>
+  </div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=(v,d)=>Number.isFinite(+v)&&+v>0?+v:d;
+
+/* ---------- The routine. Edit it on the start screen. ---------- */
+const SAMPLE=[
+ {type:'cardio',name:'Treadmill walk',minutes:20,incline:3,speed:''},
+ {type:'rest',minutes:5},
+ {type:'lift',name:'Box squat',sets:3,reps:10,secs:45,rest:90,weight:'',
+  video:'https://www.youtube.com/watch?v=h5pYUnwBgwI',from:0,to:'',
+  main:['quads','glutes'],also:['hamstrings','lowerback','core'],
+  cue:'Brace your stomach. Push through your whole foot. Squeeze your glutes at the top.'}
+];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},
+ del(k){try{localStorage.removeItem(k)}catch{}}};
+const copy=x=>JSON.parse(JSON.stringify(x));
+let routine=store.get('bw-routine',null);
+if(!Array.isArray(routine)) routine=copy(SAMPLE);
+
+/* ---------- Body map ---------- */
+const LABEL={shoulders:'Shoulders',chest:'Chest',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',core:'Core',quads:'Quads',
+ upperback:'Upper back',lats:'Lats',lowerback:'Lower back',glutes:'Glutes',hamstrings:'Hamstrings',calves:'Calves'};
+const SIL='M50 26 L55 26 C56 33 60 35 66 37 C73 39 75 45 76 52 C77 60 80 68 82 78 C84 88 87 98 88 106 C89 112 87 116 84 114 C82 112 82 107 80 101 C77 92 73 84 71 75 C70 69 69 63 68 58 C67 66 65 73 64 80 C64 88 67 95 68 104 C70 120 68 134 65 146 C66 156 66 166 63 178 C61 188 60 196 61 202 C63 206 66 209 64 211 L55 211 C54 206 55 200 55 194 C54 184 53 174 54 164 C54 156 54 150 53 144 C53 132 52 120 50 110 Z';
+const SH='M66 38 C73 40 75 45 75 52 C71 52 68 48 66 44 Z',ARM='M69 53 C73 53 75 57 76 63 C77 68 75 71 73 71 C71 66 69 60 69 53 Z',
+ FO='M73 74 L78 71 C82 79 84 88 85 98 L82 99 C79 90 75 83 73 74 Z';
+const FRONT={shoulders:SH,biceps:ARM,forearms:FO,
+ chest:'M51 40 C57 38 63 39 65 45 C67 51 64 57 58 58 C54 58 51 56 51 54 Z',
+ core:'M51 60 L60 60 C62 70 61 80 61 90 L51 103 Z',
+ quads:'M54 110 C58 101 64 98 66 104 C68 118 67 132 64 142 C60 145 56 143 55 138 C54 128 53 118 54 110 Z'};
+const BACK={shoulders:SH,triceps:ARM,forearms:FO,
+ upperback:'M50.7 31 L55 34 C58 37 62 38 65 39 C64 48 58 57 50.7 65 Z',
+ lats:'M66 47 C68 53 66 61 64 70 C61 78 56 80 51 80 L51 68 C58 61 63 54 66 47 Z',
+ lowerback:'M51 82 L62 81 C62 86 62 89 63 92 C58 91 54 93 51 95 Z',
+ glutes:'M51 98 C57 92 65 94 67 103 C68 110 63 115 57 115 C53 115 51 112 51 108 Z',
+ hamstrings:'M54 118 C59 118 64 117 67 114 C68 125 66 134 64 142 C60 140 57 141 55 142 C54 134 53 126 54 118 Z',
+ calves:'M55 150 C59 146 64 150 64 160 C64 168 62 175 60 181 C56 174 54 162 55 150 Z'};
+function figure(map,x,label,main,also){
+ const half='<path d="'+SIL+'" fill="rgba(0,0,0,.34)"/>'+Object.entries(map).map(([k,d])=>
+  `<path d="${d}" fill="${main.includes(k)?'#fff':also.includes(k)?'rgba(255,201,176,.62)':'rgba(255,255,255,.1)'}"/>`).join('');
+ return `<g transform="translate(${x} 0)"><ellipse cx="50" cy="14" rx="8.5" ry="11" fill="rgba(0,0,0,.34)"/><g>${half}</g><g transform="translate(100 0) scale(-1 1)">${half}</g><text x="50" y="223" fill="#fff" font-size="9" text-anchor="middle" font-family="Barlow,sans-serif">${label}</text></g>`;
+}
+const bodyMap=(m,a)=>`<svg viewBox="0 0 210 226" role="img" aria-label="Muscles worked">${figure(FRONT,0,'Front',m,a)}${figure(BACK,110,'Back',m,a)}</svg>`;
+
+/* ---------- Treadmill picture ---------- */
+const treadmill=inc=>`<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+ <rect x="-600" y="262" width="1700" height="600" fill="#0b2c4f"/>
+ <g transform="rotate(${-Math.min(15,inc||0)*1.1} 80 250)">
+  <rect x="70" y="238" width="300" height="16" rx="8" fill="#0a1f38"/><rect x="82" y="234" width="250" height="7" rx="3" fill="#5f86ae"/>
+  <path d="M345 240 L372 108" stroke="#0a1f38" stroke-width="11" stroke-linecap="round"/><path d="M374 112 L318 124" stroke="#0a1f38" stroke-width="9" stroke-linecap="round"/><rect x="350" y="84" width="46" height="30" rx="5" fill="#0a1f38"/><rect x="355" y="89" width="36" height="17" rx="2" fill="#9fd0ff"/>
+ </g>
+ <g transform="translate(0 ${-2-(inc||0)*1.9})" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path class="leg b" d="M200 178 L203 206 L198 234 L209 235" stroke="#b9cde2" stroke-width="14"/><path class="arm b" d="M204 112 L203 138 L220 152" stroke="#b9cde2" stroke-width="10"/>
+  <path d="M204 112 L200 176" stroke="#fff" stroke-width="27"/><circle cx="209" cy="76" r="17" fill="#fff"/>
+  <path class="leg" d="M200 178 L203 206 L198 234 L209 235" stroke="#fff" stroke-width="14"/><path class="arm" d="M204 112 L203 138 L220 152" stroke="#dbe8f5" stroke-width="10"/>
+ </g></svg>`;
+
+/* ---------- Turn the routine into a flat run of timed parts ---------- */
+function flatten(steps,fast){
+ const out=[];
+ steps.forEach((s,si)=>{
+  if(s.type==='lift'){const n=Math.round(num(s.sets,1));
+   for(let k=1;k<=n;k++){out.push({kind:'lift',s,si,set:k,of:n,sec:num(s.secs,45)});
+    if(k<n&&num(s.rest,0))out.push({kind:'rest',s:{name:'Rest'},si,sec:num(s.rest,60),between:true})}
+  }else out.push({kind:s.type,s,si,sec:num(s.minutes,1)*60});
+ });
+ if(fast)out.forEach(p=>p.sec=Math.min(p.sec,15));
+ return out;
+}
+const fmt=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const words=p=>p.kind==='cardio'?[p.s.incline!==''&&p.s.incline!=null?'Incline '+p.s.incline:'',p.s.speed?'Speed '+p.s.speed:''].filter(Boolean).join(', ')
+ :p.kind==='lift'?`${p.s.reps} reps`+(p.s.weight?`, ${p.s.weight}`:''):'';
+const title=p=>p.kind==='rest'?'Rest':p.s.name;
+
+/* ---------- Sound ---------- */
+let ac;
+function beep(f=880,d=.14){try{ac??=new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.35,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.speak(u)}catch{}}
+
+/* ---------- YouTube ---------- */
+const vid=u=>(String(u||'').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)||String(u||'').match(/^([\w-]{11})$/)||[])[1]||'';
+let player,ready=false,want=null,loaded='',bad={};
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('ytp',{width:'100%',height:'100%',
+ playerVars:{controls:0,playsinline:1,rel:0,mute:1,disablekb:1,origin:location.origin},
+ events:{onReady(){ready=true;player.mute();clip(want)},
+  onStateChange(e){if(e.data===0&&want&&!paused){player.seekTo(want.from,true);player.playVideo()}},
+  onError(){bad[loaded]=1;clip(want)}}})};
+if(location.protocol!=='file:'){const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{ready=false;netfail=true;clip(want)};document.head.append(s)}
+let netfail=false;
+function clip(w){
+ want=w;const m=$('vmsg');
+ if(!w){try{player?.pauseVideo?.()}catch{}m.hidden=true;return}
+ const why=!w.id?'No video added for this exercise yet':location.protocol==='file:'?'The clip needs the page to be on a web address':netfail?'Can\'t reach YouTube. Check the Wi-Fi':bad[w.id]?'This video can\'t be played here. Paste a different link in Edit':'';
+ m.textContent=why;m.hidden=!why;
+ if(why||!ready)return;
+ if(loaded!==w.id){loaded=w.id;player.loadVideoById({videoId:w.id,startSeconds:w.from})}else if(!paused)player.playVideo();
+}
+
+/* ---------- Running the workout ---------- */
+let parts=[],i=0,left=0,end=0,paused=true,running=false,fastRun=false,lastSec=-1,lock=null;
+const now=()=>Date.now();
+async function awake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)awake()});
+
+function begin(fast,at){
+ parts=flatten(routine,fast);if(!parts.length)return;
+ fastRun=fast;running=true;paused=false;beep(660);awake();
+ $('home').hidden=true;$('play').hidden=false;
+ document.documentElement.requestFullscreen?.().catch(()=>{});
+ $('bar').innerHTML=parts.map(p=>`<i style="flex:${Math.sqrt(p.sec)}"><u></u></i>`).join('');
+ go(at?.i&&at.i<parts.length?at.i:0,at?.left);
+}
+function go(n,remain){
+ if(n>=parts.length)return finish();
+ i=Math.max(0,n);const p=parts[i],nx=parts[i+1];
+ left=remain&&remain<=p.sec?remain:p.sec;end=now()+left*1000;lastSec=-1;paused=false;draw();
+ const nextLift=p.kind==='rest'&&nx?.kind==='lift'?nx:null,show=p.kind==='lift'?p:nextLift;
+ document.body.className=p.kind;
+ $('name').textContent=title(p);
+ $('detail').textContent=p.kind==='cardio'?`${Math.max(1,Math.round(p.sec/60))} min`:p.kind==='rest'?(nx?'Get ready for '+title(nx).toLowerCase():'Almost done'):words(p)||' ';
+ $('sets').textContent=p.kind==='lift'?`Set ${p.set} of ${p.of}`:p.kind==='cardio'?words(p):'';
+ $('next').textContent=nx?'Next: '+title(nx)+(words(nx)?', '+words(nx):'')+(nx.set?`, set ${nx.set} of ${nx.of}`:'')+(nx.kind!=='lift'?', '+fmt(nx.sec):''):'Last one';
+ $('yt').style.visibility=show?'visible':'hidden';
+ $('tread').innerHTML=show?'':p.kind==='cardio'||nx?.kind==='cardio'?treadmill(+(p.kind==='cardio'?p:nx).s.incline||0):'';
+ $('stage').style.visibility=show||$('tread').innerHTML?'visible':'hidden';
+ $('nextex').hidden=false;$('nextex').textContent=exAt()<0?'Finish workout':'Next exercise';
+ clip(show?{id:vid(show.s.video),from:+show.s.from||0,to:+show.s.to||0}:null);
+ const mm=show?.s.main||[],aa=show?.s.also||[];
+ $('body').innerHTML=show?bodyMap(mm,aa):'';
+ $('mus').innerHTML=show?`<b>${esc(mm.map(k=>LABEL[k]).join(', '))}</b>${esc(show.s.cue)}`:'';
+ say(p.kind==='rest'?`Rest.${nx?' Next, '+title(nx)+'.':''}`:p.kind==='lift'?`${title(p)}. Set ${p.set} of ${p.of}. ${p.s.reps} reps.${p.set===1?' '+(p.s.cue||''):''}`:`${title(p)}. ${words(p)}. ${Math.round(p.sec/60)||''} ${p.sec>=60?'minutes':''}`);
+}
+function draw(){
+ $('clock').textContent=fmt(left);
+ $('play').classList.toggle('paused',paused);$('pause').textContent=paused?'Resume':'Pause';
+ $('bar').querySelectorAll('u').forEach((u,k)=>u.style.width=k<i?'100%':k>i?'0':(1-left/parts[i].sec)*100+'%');
+}
+function tick(){
+ if(!running||paused)return;
+ left=(end-now())/1000;
+ const s=Math.ceil(left);
+ if(s!==lastSec){lastSec=s;if(s>0&&s<=3)beep(700);if(!fastRun&&s%5===0)store.set('bw-pos',{i,left,r:JSON.stringify(routine)})}
+ if(want?.to&&ready&&loaded===want.id){try{if(player.getCurrentTime()>=want.to)player.seekTo(want.from,true)}catch{}}
+ if(left<=0){beep(1100,.4);go(i+1)}else draw();
+}
+setInterval(tick,200);
+function toggle(){
+ if(!running)return;
+ if(paused){paused=false;end=now()+left*1000;if(want)clip(want)}
+ else{paused=true;try{player?.pauseVideo?.();speechSynthesis.cancel()}catch{}}
+ draw();
+}
+function finish(){
+ running=false;paused=true;clip(null);$('nextex').hidden=true;if(!fastRun)store.del('bw-pos');lock?.release?.();
+ document.body.className='';say('Workout complete. Well done.');
+ $('bar').querySelectorAll('u').forEach(u=>u.style.width='100%');
+ $('name').textContent='Workout complete';$('detail').textContent='Well done. Press Exit to go back.';
+ $('clock').textContent='0:00';$('sets').textContent=$('next').textContent=$('mus').textContent='';$('body').innerHTML='';$('stage').style.visibility='hidden';
+}
+function quit(){
+ running=false;paused=true;clip(null);try{speechSynthesis.cancel()}catch{}lock?.release?.();
+ if(document.fullscreenElement)document.exitFullscreen();
+ document.body.className='';$('play').hidden=true;$('home').hidden=false;home();
+}
+const next=()=>running&&go(i+1);
+/* Next exercise skips any sets and rests left before it */
+const exAt=()=>parts.findIndex((p,k)=>k>i&&p.kind!=='rest'&&p.si!==(parts[i].kind==='rest'&&!parts[i].between?-1:parts[i].si));
+const nextEx=()=>{if(!running)return;const k=exAt();k>0?go(k):finish()};
+/* Back restarts the current part, or goes to the one before if it only just began */
+const prev=()=>running&&go(parts[i].sec-left<3?i-1:i);
+$('start').onclick=()=>begin(false);$('fast').onclick=()=>begin(true);
+$('resume').onclick=()=>begin(false,store.get('bw-pos',null));
+$('pause').onclick=toggle;$('skip').onclick=next;$('nextex').onclick=nextEx;$('prev').onclick=prev;$('quit').onclick=quit;
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
+document.addEventListener('keydown',e=>{
+ if($('play').hidden||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ const f={' ':toggle,ArrowRight:next,Enter:next,PageDown:next,ArrowLeft:prev,PageUp:prev,n:nextEx,N:nextEx}[e.key];
+ if(f){if((e.key===' '||e.key==='Enter')&&e.target.id==='quit')return;e.preventDefault();f()}
+});
+
+/* ---------- Start screen and editor ---------- */
+let open=-1;
+const summary=s=>s.type==='cardio'?`${s.minutes} min${s.incline!==''?', incline '+s.incline:''}${s.speed?', speed '+s.speed:''}`:s.type==='rest'?`${s.minutes} min`:`${s.sets} x ${s.reps}, ${s.secs} sec a set, ${s.rest} sec rest${s.weight?', '+s.weight:''}`;
+const field=(n,k,l,t='text',c='')=>`<label class="${c}">${l}<input id="f${n}-${k}" data-n="${n}" data-k="${k}" type="${t}" ${t==='number'?'min="0" step="any"':''} value="${esc(routine[n][k])}"></label>`;
+function form(s,n){
+ if(s.type==='rest')return field(n,'minutes','Minutes','number');
+ if(s.type==='cardio')return field(n,'name','Name')+field(n,'minutes','Minutes','number')+field(n,'incline','Incline','number')+field(n,'speed','Speed');
+ return field(n,'name','Name')+field(n,'sets','Sets','number')+field(n,'reps','Reps','number')+field(n,'secs','Seconds per set','number')+field(n,'rest','Rest between sets, seconds','number')+field(n,'weight','Weight')
+  +field(n,'video','YouTube link','text','wide')+field(n,'from','Clip starts at, seconds','number')+field(n,'to','Clip ends at, seconds','number')+field(n,'cue','What to remember','text','wide')
+  +`<div class="wide"><label>Muscles: tap once for main, twice for also working</label><div class="pick">${Object.keys(LABEL).map(k=>`<button data-mus="${k}" data-n="${n}" class="${s.main.includes(k)?'m1':s.also.includes(k)?'m2':''}">${LABEL[k]}</button>`).join('')}</div></div>`;
+}
+function home(){
+ $('list').innerHTML=routine.map((s,n)=>`<div class="step ${s.type}"><div class="head"><div><b>${esc(s.type==='rest'?'Rest':s.name)}</b><span id="sum${n}">${esc(summary(s))}</span></div>
+ <button data-act="up" data-n="${n}" aria-label="Move up">&uarr;</button><button data-act="edit" data-n="${n}">${open===n?'Close':'Edit'}</button><button data-act="del" data-n="${n}" aria-label="Remove">&times;</button></div>${open===n?`<div class="form">${form(s,n)}</div>`:''}</div>`).join('')||'<p>No steps yet. Add one below.</p>';
+ const pos=store.get('bw-pos',null);$('resume').hidden=!(pos&&pos.r===JSON.stringify(routine));
+ $('start').disabled=$('fast').disabled=!routine.length;
+}
+const save=()=>store.set('bw-routine',routine);
+$('list').addEventListener('input',e=>{const {n,k}=e.target.dataset;if(k){routine[n][k]=e.target.value;save();$('sum'+n).textContent=summary(routine[n])}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n,m=b.dataset.mus;
+ if(m){const s=routine[n];if(s.main.includes(m)){s.main=s.main.filter(x=>x!==m);s.also.push(m)}else if(s.also.includes(m))s.also=s.also.filter(x=>x!==m);else s.main.push(m)}
+ else if(b.dataset.act==='edit')open=open===n?-1:n;
+ else if(b.dataset.act==='del'){routine.splice(n,1);open=-1}
+ else if(b.dataset.act==='up'&&n){[routine[n-1],routine[n]]=[routine[n],routine[n-1]];open=-1}
+ save();home()});
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const t=b.dataset.add;
+ routine.push(t==='rest'?{type:t,minutes:2}:t==='cardio'?{type:t,name:'Treadmill walk',minutes:10,incline:1,speed:''}:{type:t,name:'New exercise',sets:3,reps:10,secs:45,rest:60,weight:'',video:'',from:0,to:'',main:[],also:[],cue:''});
+ open=routine.length-1;save();home()});
+let armed=0;
+$('reset').onclick=()=>{if(now()-armed>4000){armed=now();$('reset').textContent='Tap again to replace your routine';setTimeout(()=>$('reset').textContent='Back to sample',4000);return}
+ routine=copy(SAMPLE);open=-1;armed=0;$('reset').textContent='Back to sample';save();home()};
+$('warn').hidden=location.protocol!=='file:';
+home();
+}
+</script>
+</body>
+</html>
