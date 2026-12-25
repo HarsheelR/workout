@@ -88,6 +88,11 @@ body.cardio #stage{background:#0c2744}
 #times span{color:var(--dim)}#times b{color:#fff;font-variant-numeric:tabular-nums;font-weight:600}
 #detail{display:flex;flex-wrap:wrap;gap:.35em .5em;align-items:center}
 .hi{background:#ffd24a;color:#1d1600;border-radius:8px;padding:.1em .45em;font:700 clamp(24px,5.4vh,64px)/1.15 "Barlow Condensed",sans-serif}
+#still{display:grid;place-items:center;text-align:center;overflow:hidden}
+#still img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) brightness(.38)}
+#still div{position:relative;padding:20px}#still b{display:block;font:700 clamp(54px,15vh,170px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+#still span{font-size:clamp(20px,3.8vh,42px)}
+body.rest .leg,body.rest .arm{animation-play-state:paused}body.rest #tread{opacity:.3}
 #news{position:absolute;z-index:1;background:#000;border-radius:12px;overflow:hidden}
 #news.off{visibility:hidden}#news iframe{display:block;width:100%;height:100%;border:0}
 .under{visibility:hidden}
@@ -102,7 +107,7 @@ body.cardio #stage{background:#0c2744}
 <main id="home">
   <section>
     <h1>Basement workout</h1>
-    <p>Pick a number and press Start. Version 6.</p>
+    <p>Pick a number and press Start. Version 7.</p>
     <p id="hello"></p>
     <div id="warn" hidden>You opened this as a file, so the videos won't play. Open it from your web address instead.</div>
     <div id="grid"></div>
@@ -120,6 +125,7 @@ body.cardio #stage{background:#0c2744}
       <div id="stage">
         <div id="yt"><div id="ytp"></div></div>
         <div id="tread"></div>
+        <div id="still" hidden></div>
         <div id="vmsg" hidden></div>
         <div id="res" hidden></div>
       </div>
@@ -380,7 +386,7 @@ let player,ready=false,want=null,loaded='',bad={},netfail=false;
 window.onYouTubeIframeAPIReady=()=>{makeNews();player=new YT.Player('ytp',{width:'100%',height:'100%',
  playerVars:{controls:0,playsinline:1,rel:0,mute:1,disablekb:1,origin:location.origin},
  events:{onReady(){ready=true;player.mute();clip(want)},
-  onStateChange(e){if(e.data===0&&want&&!paused){player.seekTo(0,true);player.playVideo()}},
+  onStateChange(e){if(e.data===1&&(!want||paused))return player.pauseVideo();if(e.data===0&&want&&!paused){player.seekTo(0,true);player.playVideo()}},
   onError(){bad[loaded]=1;clip(want)}}})};
 if(location.protocol!=='file:'){const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{netfail=true;clip(want)};document.head.append(s)}
 /* ---------- News window ----------
@@ -438,13 +444,13 @@ function restLine(){
 }
 
 /* Shows the move's video. If one can't be played, it tries the backup, then shows the instructions. */
-function clip(key){
+function clip(key,restart){
  want=key;const m=$('vmsg');
  if(!key){try{player?.pauseVideo?.()}catch{}m.hidden=true;return}
  const id=ids(key).find(v=>!bad[v]),why=location.protocol==='file:'?'Videos need the web address.':netfail?"Can't reach YouTube. Check the Wi-Fi.":!id?(ids(key).length?"This video won't play here. Paste a different link with Edit.":'No video for this one.'):'';
  m.innerHTML=why?`<div><p style="font-size:1.5em;margin:0 0 .6em">${esc(X[key].c)}</p><small>${why}</small></div>`:'';m.hidden=!why;
  if(why||!ready){if(why)try{player?.pauseVideo?.()}catch{}return}
- if(loaded!==id){loaded=id;player.loadVideoById(id)}else if(!paused)player.playVideo();
+ if(loaded!==id){loaded=id;player.loadVideoById(id)}else if(!paused){if(restart)player.seekTo(0,true);player.playVideo()}
 }
 
 /* ---------- Running the workout ---------- */
@@ -466,26 +472,29 @@ function begin(fast,at){
  $('bar').innerHTML=Array.from({length:total},(_,k)=>`<i style="flex:1"><u></u></i>`).join('');
  go(at&&at.i<parts.length?at.i:0,at?.left);
 }
-function go(n,remain){
+function go(n,remain,soon){
  if(n>=parts.length)return finish();
  i=Math.max(0,n);const p=parts[i],nx=nextMove(i),show=p.kind==='rest'?nx:p,x=show&&X[show.key];
  left=remain&&remain<=p.sec?remain:p.sec;end=now()+left*1000;lastSec=-1;paused=false;halfSaid=false;draw();
  document.body.className=p.kind;
  $('sec').textContent=`Workout ${cur}, ${(show?.section||'').toLowerCase()}`;
- $('name').textContent=p.name;
+ $('name').textContent=soon?'Get ready':p.name;
  const from=p.mid?nx:show,chips=(from?.hi||[]).filter(Boolean).map(t=>`<span class="hi">${esc(t)}</span>`).join('');
  $('detail').innerHTML=(p.kind==='rest'&&nx?`<span>Next: ${esc(nx.name)}</span>`:'')+chips+`<span>${esc(from?.hi?from.note:from?.detail||'')}</span>`;
  $('sets').textContent=p.kind==='rest'?(nx?.of>1?`Next: set ${nx.set} of ${nx.of}`:''):p.tag||'';
  $('next').textContent=p.kind==='rest'?'':nx?'Then: '+(parts[i+1]?.kind==='rest'&&!parts[i+1].mid?'rest '+fmt(parts[i+1].sec)+', ':'')+(nx.ex===p.ex?(nx.set!==p.set?`set ${nx.set} of ${nx.of}`:'other side'):nx.name):'Last one';
  const walk=show?.kind==='cardio';
- $('yt').style.visibility=show&&!walk?'visible':'hidden';
+ $('yt').style.visibility=p.kind!=='rest'&&!walk?'visible':'hidden';
  $('tread').innerHTML=walk?treadmill(show.inc):'';
- clip(show&&!walk?show.key:null);
+ clip(p.kind!=='rest'&&!walk?p.key:null,true);
+ const st=$('still');st.hidden=p.kind!=='rest';
+ if(p.kind==='rest'){const id=nx&&!walk&&ids(nx.key).find(v=>!bad[v]);
+  st.innerHTML=(id?`<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" onerror="this.remove()">`:'')+`<div><b>${soon?'Get ready':esc(p.name)}</b><span>${nx?(p.mid?'Then the other side':'Up next: '+esc(nx.name)+(nx.of>1?`, set ${nx.set} of ${nx.of}`:'')):''}</span></div>`}
  $('body').innerHTML=show&&!walk?bodyMap(x.m||[],x.a||[]):'';
  $('mus').innerHTML=show&&!walk?`<b>${show.kind==='stretch'?'Stretch: ':''}${esc((x.m||[]).map(k=>LABEL[k]).join(', '))}</b>${esc(x.c||'')}`:walk?'<b>Easy pace</b>'+(show.section==='Warm up'?'Start at 3 km/h for the first minute. ':'')+'You should be able to talk. If not, go 0.5 km/h slower. Try not to lean on the rails.':'';
  line1=p.kind==='rest'?restLine():'';news();
  $('nextex').textContent=exAt()<0?'Finish workout':'Next exercise';
- say(p.kind==='rest'?(p.mid?'Switch sides.':`${p.name}.${nx&&(nx.set||1)===1?' Next, '+nx.name+'.':''}`)
+ say(p.kind==='rest'?(p.mid?'Switch sides.':`${soon?'Get ready':p.name}.${nx&&(nx.set||1)===1?' Next, '+nx.name+'.':''}`)
   :p.kind==='cardio'?`${p.name}. Incline ${p.inc}. Speed ${PACE[p.inc]} kilometres an hour. ${p.e.min} minutes.`
   :`${(p.set||1)===1?p.name+'. ':''}${p.tag&&!p.test?p.tag+'. ':''}${p.detail}.${(p.set||1)===1&&!/Right side/.test(p.detail)?' '+(x.c||''):''}`);
 }
@@ -524,7 +533,7 @@ function finish(){
  $('name').textContent='Workout '+cur+' complete';$('detail').innerHTML='<span class="hi">'+tally()+'</span><span>Well done. Press Exit to go back.</span>';
  $('times').innerHTML=`<span>Total workout time <b>${long(spent)}</b></span>`;
  for(const k of['sec','sets','next','mus'])$(k).textContent='';$('clock').textContent='';$('body').innerHTML='';$('tread').innerHTML='';$('yt').style.visibility='hidden';
- $('nextex').hidden=true;$('newsbtn').hidden=true;$('res').hidden=!results.length;$('stage').classList.toggle('under',!results.length);
+ $('still').hidden=true;$('nextex').hidden=true;$('newsbtn').hidden=true;$('res').hidden=!results.length;$('stage').classList.toggle('under',!results.length);
  $('res').innerHTML=results.length?'<b>Your holds</b><br>'+results.map(r=>esc(r[0])+': '+esc(r[1])).join('<br>')+'<br><small>With your trainer: wall sit 24 sec, plank 15 sec.</small>':'';
 }
 function quit(){
@@ -535,7 +544,9 @@ function quit(){
 }
 const step=()=>{if(running){leave();go(i+1)}};
 const exAt=()=>{const p=parts[i],here=p.ex>0?p.ex:(p.mid||nextMove(i)?.set>1?nextMove(i)?.ex:-2);return parts.findIndex((q,k)=>k>i&&q.kind!=='rest'&&q.ex!==here)};
-const nextEx=()=>{if(!running)return;leave();const k=exAt();k>0?go(k):finish()};
+const nextEx=()=>{if(!running)return;leave();const k=exAt();if(k<0)return finish();
+ /* Gives 15 seconds to get into position, so the timer and the video start together */
+ const wait=parts[k-1]?.kind==='rest'&&!(i===k-1&&left<=15);wait?go(k-1,Math.min(15,parts[k-1].sec),true):go(k)};
 /* Back restarts this part, or goes to the one before if it only just began */
 const prev=()=>running&&go(parts[i].sec-left<3?i-1:i);
 $('pause').onclick=toggle;$('skip').onclick=step;$('nextex').onclick=nextEx;$('prev').onclick=prev;$('more').onclick=more;$('quit').onclick=quit;
